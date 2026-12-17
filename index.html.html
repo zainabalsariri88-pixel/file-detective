@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>محقق الملفات</title>
+<meta name="claude:search" content="لعبة تعليمية بالعربية يرفع فيها الطالب ملفًا فتتعرف اللعبة على نوعه وتقول هل هو صورة أو نص أو فيديو أو صوت. تشبه آلة فرز ملونة مع سلال لكل نوع ومعاينة للملف وشريط تقدم لاكتشاف الأنواع الأربعة.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F4F7FB; --card:#FFFFFF; --ink:#1B2A49; --muted:#5B6B8C; --line:#D8E0EE;
+  --img:#FF6B6B; --txt:#2EC4B6; --vid:#7C5CFF; --aud:#FFB000;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#121A2E;--card:#1B2744;--ink:#F1F5FF;--muted:#9FB0D3;--line:#2E3D63;}
+}
+:root[data-theme="dark"]{--bg:#121A2E;--card:#1B2744;--ink:#F1F5FF;--muted:#9FB0D3;--line:#2E3D63;}
+*{box-sizing:border-box}
+html{height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;line-height:1.6}
+main{max-width:820px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:800;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px}
+.bins{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.bin{background:var(--card);border:3px solid var(--line);border-radius:18px 18px 8px 8px;padding:12px 6px;text-align:center;transition:transform .25s,border-color .25s,background .25s;position:relative}
+.bin .ic{font-size:2rem;display:block}
+.bin b{display:block;font-size:1rem}
+.bin small{color:var(--muted);font-size:.78rem}
+.bin .star{position:absolute;top:6px;left:8px;opacity:0;transition:opacity .3s}
+.bin.found .star{opacity:1}
+.bin.found{border-color:var(--c)}
+.bin.hit{transform:translateY(-8px) scale(1.05);background:var(--c);border-color:var(--c);color:#fff}
+.bin.hit small{color:#fff}
+.drop{background:var(--card);border:3px dashed var(--muted);border-radius:22px;padding:34px 18px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--ink);background:color-mix(in srgb,var(--card) 88%,var(--aud))}
+.drop:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.drop .big{font-size:3rem;display:block}
+.drop strong{font-size:1.3rem}
+.drop p{margin:4px 0 0;color:var(--muted)}
+.btn{margin-top:14px;display:inline-block;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 26px;font:inherit;font-weight:600;cursor:pointer}
+.scan{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:16px;display:none}
+.scan i{display:block;height:100%;width:40%;background:var(--ink);border-radius:6px;animation:sc .7s linear infinite}
+@keyframes sc{from{margin-right:-40%}to{margin-right:100%}}
+.result{margin-top:18px;background:var(--card);border:3px solid var(--c,var(--line));border-radius:20px;padding:20px;display:none}
+.result.show{display:block}
+.result h2{margin:0 0 4px;font-size:1.6rem;color:var(--c)}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 14px;word-break:break-all}
+.preview{background:var(--bg);border-radius:12px;padding:10px;display:flex;justify-content:center;overflow:hidden}
+.preview img,.preview video{max-width:100%;max-height:300px;border-radius:8px}
+.preview audio{width:100%}
+.preview pre{margin:0;width:100%;max-height:200px;overflow:auto;white-space:pre-wrap;font-family:inherit;direction:auto;text-align:start}
+.prog{margin-top:22px;text-align:center;color:var(--muted)}
+.prog b{color:var(--ink)}
+.win{display:none;margin-top:12px;background:var(--aud);color:#1B2A49;border-radius:16px;padding:14px;font-weight:800;font-size:1.2rem;text-align:center}
+.win.show{display:block}
+@media(max-width:480px){.bin .ic{font-size:1.5rem}.bin b{font-size:.85rem}.bin small{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>محقق الملفات 🕵️</h1>
+  <p class="sub">ارفع أي ملف وسأكشف لك نوعه. هل تستطيع اكتشاف الأنواع الأربعة كلها؟</p>
+
+  <div class="bins" id="bins"></div>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="اختر ملفًا أو اسحبه إلى هنا">
+    <span class="big">📥</span>
+    <strong>اسحب الملف إلى هنا</strong>
+    <p>أو اضغط لاختيار ملف من جهازك</p>
+    <button class="btn" type="button" id="pick">اختيار ملف</button>
+    <div class="scan" id="scan"><i></i></div>
+    <input type="file" id="file" hidden>
+  </div>
+
+  <section class="result" id="result" aria-live="polite">
+    <h2 id="title"></h2>
+    <p class="meta" id="meta"></p>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <div class="win" id="win">🏆 أحسنت! اكتشفت الأنواع الأربعة كلها!</div>
+  <p class="prog">اكتشفت <b id="count">0</b> من 4 أنواع</p>
+</main>
+
+<script>
+const TYPES = {
+  image:{name:'صورة',ic:'🖼️',c:'#FF6B6B',ex:'jpg، png'},
+  text:{name:'نص',ic:'📄',c:'#2EC4B6',ex:'txt، csv'},
+  video:{name:'فيديو',ic:'🎬',c:'#7C5CFF',ex:'mp4، webm'},
+  audio:{name:'صوت',ic:'🎵',c:'#FFB000',ex:'mp3، wav'}
+};
+const EXT = {
+  image:['jpg','jpeg','png','gif','webp','bmp','svg','avif','heic'],
+  text:['txt','md','csv','json','xml','html','css','js','log','rtf'],
+  video:['mp4','webm','mov','avi','mkv','m4v','3gp'],
+  audio:['mp3','wav','ogg','m4a','aac','flac','opus','wma']
+};
+const found = new Set();
+let lastURL = null;
+const $ = id => document.getElementById(id);
+
+// بناء السلال
+$('bins').innerHTML = Object.entries(TYPES).map(([k,t]) =>
+  `<div class="bin" id="bin-${k}" style="--c:${t.c}"><span class="star">⭐</span><span class="ic">${t.ic}</span><b>${t.name}</b><small>${t.ex}</small></div>`
+).join('');
+
+function detect(file){
+  const m = (file.type || '').toLowerCase();
+  if (m.startsWith('image/')) return 'image';
+  if (m.startsWith('video/')) return 'video';
+  if (m.startsWith('audio/')) return 'audio';
+  if (m.startsWith('text/') || /json|xml|javascript/.test(m)) return 'text';
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  for (const k in EXT) if (EXT[k].includes(ext)) return k;
+  return null;
+}
+
+function size(b){
+  if (b < 1024) return b + ' بايت';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' ك.ب';
+  return (b/1048576).toFixed(1) + ' م.ب';
+}
+
+function handle(file){
+  if (!file) return;
+  const scan = $('scan'), res = $('result');
+  scan.style.display = 'block';
+  res.classList.remove('show');
+  document.querySelectorAll('.bin').forEach(b => b.classList.remove('hit'));
+  setTimeout(() => { scan.style.display = 'none'; show(file); }, 900);
+}
+
+function show(file){
+  const kind = detect(file);
+  const res = $('result'), prev = $('preview');
+  if (lastURL) { URL.revokeObjectURL(lastURL); lastURL = null; }
+  prev.innerHTML = '';
+  res.classList.add('show');
+  $('meta').textContent = file.name + ' — ' + size(file.size) + (file.type ? ' — ' + file.type : '');
+
+  if (!kind){
+    res.style.setProperty('--c', '#5B6B8C');
+    $('title').textContent = '🤔 نوع غير معروف لدي';
+    prev.textContent = 'هذا الملف ليس صورة ولا نصًا ولا فيديو ولا صوتًا. جرّب ملفًا آخر!';
+    return;
+  }
+  const t = TYPES[kind];
+  res.style.setProperty('--c', t.c);
+  $('title').textContent = t.ic + ' هذا ملف ' + t.name + '!';
+
+  lastURL = URL.createObjectURL(file);
+  if (kind === 'image'){
+    const i = document.createElement('img'); i.src = lastURL; i.alt = file.name; prev.appendChild(i);
+  } else if (kind === 'video'){
+    const v = document.createElement('video'); v.src = lastURL; v.controls = true; prev.appendChild(v);
+  } else if (kind === 'audio'){
+    const a = document.createElement('audio'); a.src = lastURL; a.controls = true; prev.appendChild(a);
+  } else {
+    const p = document.createElement('pre'); p.textContent = 'جارٍ قراءة النص…'; prev.appendChild(p);
+    file.slice(0, 600).text().then(x => { p.textContent = x + (file.size > 600 ? '\n…' : ''); })
+      .catch(() => { p.textContent = 'تعذّرت معاينة النص.'; });
+  }
+
+  const bin = $('bin-' + kind);
+  bin.classList.add('hit');
+  setTimeout(() => bin.classList.remove('hit'), 1400);
+  bin.classList.add('found');
+  found.add(kind);
+  $('count').textContent = found.size;
+  if (found.size === 4) $('win').classList.add('show');
+}
+
+const drop = $('drop'), input = $('file');
+drop.addEventListener('click', () => input.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+input.addEventListener('change', () => { handle(input.files[0]); input.value = ''; });
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handle(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>
